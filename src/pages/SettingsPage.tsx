@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Settings as SettingsIcon, AlertCircle } from 'lucide-react';
 
 type AIProviderOption = 'External AI' | 'ChatGPT' | 'Mock';
-type StorageModeOption = 'Supabase' | 'Google Sheets' | 'Mock';
+type StorageModeOption = 'External Database' | 'Google Sheets' | 'Mock';
 
 interface SettingsForm {
   businessName: string;
@@ -29,7 +29,7 @@ const defaultSettings: SettingsForm = {
   botToken: '',
   adminChatId: '',
   aiProvider: 'External AI',
-  storageMode: 'Supabase',
+  storageMode: 'Mock',
   customPrompt:
     'You are a helpful business assistant. Classify incoming requests and provide concise summaries.',
   enableNotifications: true,
@@ -136,7 +136,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onDemoAction }) => {
               onChange={(e) => handleChange('storageMode', e.target.value as StorageModeOption)}
               className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 text-slate-50 focus:outline-none focus:border-slate-600 focus:ring-1 focus:ring-blue-500"
             >
-              <option>Supabase</option>
+              <option>External Database</option>
               <option>Google Sheets</option>
               <option>Mock</option>
             </select>

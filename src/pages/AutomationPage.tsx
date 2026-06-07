@@ -45,7 +45,7 @@ export const AutomationPage: React.FC = () => {
             <div>
               <h3 className="font-semibold text-slate-50 mb-1">Data is stored</h3>
               <p className="text-slate-400">
-                Request is saved to your storage system (Supabase, Google Sheets, or local database).
+                Request is saved to your storage system (backend database, Google Sheets, or local mock).
               </p>
             </div>
           </div>

@@ -2,7 +2,7 @@ export type RequestType = 'Lead intake' | 'Product inquiry' | 'Support question'
 export type RequestStatus = 'New' | 'In progress' | 'Waiting for customer' | 'Resolved';
 export type Priority = 'Low' | 'Medium' | 'High';
 export type AIProvider = 'External AI' | 'ChatGPT' | 'Mock';
-export type StorageMode = 'Google Sheets' | 'Supabase' | 'Mock';
+export type StorageMode = 'Google Sheets' | 'External Database' | 'Mock';
 
 export interface Request {
   id: string;

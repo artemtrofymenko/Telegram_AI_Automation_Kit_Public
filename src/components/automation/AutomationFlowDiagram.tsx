@@ -22,7 +22,7 @@ export const AutomationFlowDiagram: React.FC = () => {
     {
       icon: <Database size={32} />,
       title: 'Data Storage',
-      description: 'Saved to Supabase, Sheets, or local',
+      description: 'Saved to backend, sheet, or mock storage',
     },
     {
       icon: <Bell size={32} />,

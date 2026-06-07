@@ -147,7 +147,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
       <div className="bg-amber-900/20 border border-amber-700/60 rounded-xl p-6">
         <p className="text-amber-200 text-center leading-relaxed">
           <span className="font-semibold text-amber-100">Demo Mode — Mock Data.</span>{' '}
-            This frontend demo uses mock data. Real projects can connect Telegram Bot API, an AI provider API, Google Sheets, Supabase, and VPS deployment.
+            This frontend demo uses mock data. Real projects can connect Telegram Bot API, an AI provider API, Google Sheets, a backend database, and VPS deployment.
         </p>
       </div>
 
@@ -155,7 +155,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
         <h2 className="text-xl font-bold text-slate-50 mb-4">Demo limitations</h2>
         <div className="grid md:grid-cols-2 gap-4 text-sm text-slate-300">
           <p>All requests, logs, AI outputs, and package selections are mock data.</p>
-          <p>No Telegram, AI, Supabase, Google Sheets, payment, or auth connection is active.</p>
+          <p>No Telegram, AI, backend database, Google Sheets, payment, or auth connection is active.</p>
           <p>Settings are a configuration preview; values are not saved or sent anywhere.</p>
           <p>CTA buttons show demo feedback only; no form is connected.</p>
         </div>

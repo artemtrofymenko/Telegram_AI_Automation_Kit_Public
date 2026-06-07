@@ -254,7 +254,7 @@ export const mockPackages: Package[] = [
     features: [
       'Telegram bot setup and configuration',
       'Basic request intake flow',
-      'Google Sheets or Supabase storage',
+      'Google Sheets or database storage',
       'Admin Telegram notification',
       'Simple handoff notes for your team',
       'Deployment to your VPS or server',
