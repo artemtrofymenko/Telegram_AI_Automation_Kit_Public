@@ -32,7 +32,7 @@ The current app is a frontend implementation with mock data. It demonstrates how
 
 ```bash
 git clone <your-fork-url>
-cd Telegram_AI_Automation_Kit
+cd Telegram_AI_Automation_Kit_Public
 npm install
 cp .env.example .env.local
 npm run dev
