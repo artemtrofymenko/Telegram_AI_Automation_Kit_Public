@@ -1,78 +1,16 @@
-import { useState, useCallback } from 'react';
-import { Request, RequestStatus } from '../types/index';
+import { useReducer } from 'react';
+import { initialWorkspace, updateWorkspace } from '../core/workspace';
 import { mockRequests } from '../data/mockData';
+import type { RequestStatus } from '../types';
+import type { Triage } from '../core/triage';
 
-export const useRequests = () => {
-  const [requests, setRequests] = useState<Request[]>(mockRequests);
-
-  const updateRequestStatus = useCallback((requestId: string, newStatus: RequestStatus) => {
-    setRequests((prevRequests) =>
-      prevRequests.map((req) =>
-        req.id === requestId
-          ? { ...req, status: newStatus, updatedAt: new Date() }
-          : req
-      )
-    );
-  }, []);
-
-  const updateRequestAssignee = useCallback((requestId: string, assignee: string) => {
-    setRequests((prevRequests) =>
-      prevRequests.map((req) =>
-        req.id === requestId
-          ? { ...req, assignedTo: assignee, updatedAt: new Date() }
-          : req
-      )
-    );
-  }, []);
-
-  const updateRequestNotes = useCallback((requestId: string, notes: string) => {
-    setRequests((prevRequests) =>
-      prevRequests.map((req) =>
-        req.id === requestId
-          ? { ...req, internalNotes: notes, updatedAt: new Date() }
-          : req
-      )
-    );
-  }, []);
-
-  const getNewRequestsCount = useCallback(() => {
-    return requests.filter((req) => req.status === 'New').length;
-  }, [requests]);
-
-  const getActiveConversationsCount = useCallback(() => {
-    return requests.filter((req) => req.status === 'In progress' || req.status === 'Waiting for customer').length;
-  }, [requests]);
-
-  const getResolvedRequestsCount = useCallback(() => {
-    return requests.filter((req) => req.status === 'Resolved').length;
-  }, [requests]);
-
-  const getAverageResponseTime = useCallback(() => {
-    // Mock calculation: average hours to resolution
-    const resolved = requests.filter((req) => req.status === 'Resolved');
-    if (resolved.length === 0) return 0;
-
-    const totalHours = resolved.reduce((sum, req) => {
-      const hours = (req.updatedAt.getTime() - req.createdAt.getTime()) / (1000 * 60 * 60);
-      return sum + hours;
-    }, 0);
-
-    return Math.round(totalHours / resolved.length);
-  }, [requests]);
-
-  const getPendingActionsCount = useCallback(() => {
-    return requests.filter((req) => req.status === 'New' || req.status === 'Waiting for customer').length;
-  }, [requests]);
-
+export function useRequests() {
+  const [{ requests, logs }, dispatch] = useReducer(updateWorkspace, mockRequests, initialWorkspace);
   return {
     requests,
-    updateRequestStatus,
-    updateRequestAssignee,
-    updateRequestNotes,
-    getNewRequestsCount,
-    getActiveConversationsCount,
-    getResolvedRequestsCount,
-    getAverageResponseTime,
-    getPendingActionsCount,
+    logs,
+    createRequest: (draft: Triage) => dispatch({ kind: 'create', draft, at: new Date() }),
+    updateRequestStatus: (id: string, status: RequestStatus) => dispatch({ kind: 'status', id, status, at: new Date() }),
+    updateRequestNotes: (id: string, notes: string) => dispatch({ kind: 'notes', id, notes, at: new Date() }),
   };
-};
+}

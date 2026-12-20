@@ -1,147 +1,50 @@
-import React from 'react';
-import { Check, AlertCircle, Clock } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 import { mockPackages } from '../data/mockData';
 
 interface PackagesPageProps {
-  onSelectPackage?: (packageId: string) => void;
+  onTryMessage: (message: string) => void;
 }
 
-const deliveryTimes: Record<string, string> = {
-  'PKG-001': '2–3 business days',
-  'PKG-002': '4–7 business days',
-  'PKG-003': 'Scoped after review',
-};
-
-export const PackagesPage: React.FC<PackagesPageProps> = ({ onSelectPackage }) => {
-  const handleSelect = (packageId: string) => {
-    if (onSelectPackage) {
-      onSelectPackage(packageId);
-    }
-  };
-
-  const handleConsultationRequest = () => {
-    handleSelect('consultation');
-  };
-
+export function PackagesPage({ onTryMessage }: PackagesPageProps) {
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-3xl font-bold text-slate-50 mb-2">Service Packages</h1>
-        <p className="text-slate-400 text-lg">Fixed-price automation projects delivered to your specifications</p>
-      </div>
+    <div className="space-y-6">
+      <header className="space-y-2">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-50 sm:text-3xl">Sample packages</h1>
+        <p className="max-w-2xl text-sm leading-6 text-slate-400">
+          These example prices and timelines are for testing customer inquiries.
+          Choose a package to open a pricing question in the simulator. No form is connected to a sales team.
+        </p>
+      </header>
 
-      <div className="grid md:grid-cols-3 gap-8">
+      <div className="grid gap-4 lg:grid-cols-3">
         {mockPackages.map((pkg) => (
-          <div
-            key={pkg.id}
-            className={`relative rounded-xl border transition-all ${
-              pkg.highlighted
-                ? 'bg-blue-900/40 border-blue-600 ring-2 ring-blue-600/50'
-                : 'bg-slate-800 border-slate-700 hover:border-slate-600'
-            } overflow-hidden flex flex-col h-full`}
-          >
-            {pkg.highlighted && (
-              <div className="absolute top-0 left-0 right-0 bg-gradient-to-r from-blue-600 to-blue-500 px-4 py-1">
-                <p className="text-xs font-bold text-white text-center uppercase">Most Popular</p>
-              </div>
-            )}
-
-            <div className={`p-6 ${pkg.highlighted ? 'pt-12' : ''} flex flex-col h-full`}>
-              <h3 className="text-2xl font-bold text-slate-50 mb-2">{pkg.name}</h3>
-              <p className="text-slate-400 mb-6">{pkg.description}</p>
-
-              <div className="mb-4">
-                <div className="flex items-baseline gap-1 mb-1">
-                  <span className="text-4xl font-bold text-slate-50">${pkg.price}</span>
-                  {pkg.price === 900 && <span className="text-slate-400 text-lg">+</span>}
-                </div>
-                <p className="text-sm text-slate-400">Fixed price — one-time project</p>
-              </div>
-
-              <div className="flex items-center gap-2 mb-6 text-sm text-slate-300">
-                <Clock size={16} className="text-slate-400" />
-                <span>{deliveryTimes[pkg.id]}</span>
-              </div>
-
-              <div className="space-y-3 flex-1">
-                {pkg.features.map((feature, index) => (
-                  <div key={index} className="flex items-start gap-3">
-                    <Check size={18} className="text-green-400 flex-shrink-0 mt-0.5" />
-                    <span className="text-slate-300">{feature}</span>
-                  </div>
-                ))}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => handleSelect(pkg.id)}
-                className={`w-full font-semibold py-3 px-4 rounded-lg transition-colors mt-6 ${
-                  pkg.highlighted
-                    ? 'bg-blue-600 hover:bg-blue-700 text-white'
-                    : 'bg-slate-700 hover:bg-slate-600 text-slate-50'
-                }`}
-              >
-                Get Started
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div className="bg-blue-900/30 border border-blue-700 rounded-xl p-6">
-        <div className="flex gap-3">
-          <AlertCircle size={20} className="text-blue-400 flex-shrink-0 mt-0.5" />
-          <div>
-            <p className="font-semibold text-blue-300 mb-2">Custom Workflow Pricing</p>
-            <p className="text-blue-200">
-              Final scope and pricing for Custom Workflow projects depends on your specific integrations, APIs, and business logic requirements. We'll review your workflow together before quoting.
+          <article key={pkg.id} className="flex flex-col gap-4 rounded-xl border border-slate-800 bg-slate-900 p-5">
+            <h2 className="text-lg font-semibold text-slate-50">{pkg.name}</h2>
+            <p className="flex flex-wrap items-baseline gap-2 text-sm text-slate-400">
+              {pkg.startingAt && 'From'}
+              <span className="text-3xl font-semibold tracking-tight text-slate-50">${pkg.price}</span>
+              USD
             </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid md:grid-cols-2 gap-6">
-        <div className="bg-slate-800 border border-slate-700 rounded-xl p-6">
-          <h3 className="font-bold text-slate-50 mb-4 text-lg">What's Included in Every Project</h3>
-          <ul className="space-y-3 text-slate-300">
-            <li className="flex items-start gap-2"><span className="text-green-400">&#10003;</span> Telegram bot setup and configuration</li>
-            <li className="flex items-start gap-2"><span className="text-green-400">&#10003;</span> AI-powered request classification</li>
-            <li className="flex items-start gap-2"><span className="text-green-400">&#10003;</span> Admin dashboard access</li>
-            <li className="flex items-start gap-2"><span className="text-green-400">&#10003;</span> Request tracking and management</li>
-            <li className="flex items-start gap-2"><span className="text-green-400">&#10003;</span> Admin notifications via Telegram</li>
-            <li className="flex items-start gap-2"><span className="text-green-400">&#10003;</span> Deployment assistance</li>
-          </ul>
-        </div>
-
-        <div className="bg-slate-800 border border-slate-700 rounded-xl p-6">
-          <h3 className="font-bold text-slate-50 mb-4 text-lg">Support & Delivery</h3>
-          <ul className="space-y-3 text-slate-300">
-            <li className="flex items-start gap-2"><span className="text-green-400">&#10003;</span> Direct communication throughout delivery</li>
-            <li className="flex items-start gap-2"><span className="text-green-400">&#10003;</span> Working demo before final handoff</li>
-            <li className="flex items-start gap-2"><span className="text-green-400">&#10003;</span> Documentation and walkthrough</li>
-            <li className="flex items-start gap-2"><span className="text-green-400">&#10003;</span> 7-day post-delivery support for bug fixes</li>
-            <li className="flex items-start gap-2"><span className="text-green-400">&#10003;</span> Source code ownership transferred to you</li>
-            <li className="flex items-start gap-2"><span className="text-green-400">&#10003;</span> Optional ongoing maintenance available</li>
-          </ul>
-        </div>
-      </div>
-
-      <div className="bg-gradient-to-r from-slate-800 to-slate-700 border border-slate-600 rounded-xl p-8 text-center">
-        <h2 className="text-2xl font-bold text-slate-50 mb-2">Ready to get started?</h2>
-        <p className="text-slate-400 text-lg mb-6">
-          Start with a Starter Bot or scope a Custom Workflow for your business.
-        </p>
-        <button
-          type="button"
-          onClick={handleConsultationRequest}
-          className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-8 rounded-lg transition-colors"
-        >
-          Request a Free Consultation
-        </button>
-        <p className="text-xs text-slate-500 mt-3">
-          Demo CTA only: no form is connected in this portfolio version.
-        </p>
+            <p className="text-sm leading-6 text-slate-300">{pkg.description}</p>
+            <ul className="space-y-2 border-t border-slate-800 pt-4 text-sm leading-5 text-slate-300">
+              {pkg.features.map((feature) => (
+                <li key={feature} className="flex items-start gap-2">
+                  <Check size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-sky-400" />
+                  {feature}
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              onClick={() => onTryMessage(`What does the ${pkg.name} package include and how much does it cost?`)}
+              className="mt-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-sky-400/10 px-3 py-2 text-sm font-medium text-sky-300 hover:bg-sky-400/20 focus-visible:outline-sky-400"
+            >
+              Try a pricing question<span className="sr-only"> for {pkg.name}</span>
+              <ArrowRight size={16} aria-hidden="true" className="shrink-0" />
+            </button>
+          </article>
+        ))}
       </div>
     </div>
   );
-};
+}

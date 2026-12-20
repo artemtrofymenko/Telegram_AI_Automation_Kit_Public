@@ -1,168 +1,102 @@
-import React, { useState } from 'react';
-import { mockLogs } from '../data/mockData';
+import { useState } from 'react';
+import { Search } from 'lucide-react';
+import type { LogEntry } from '../types/index';
 
-export const LogsPage: React.FC = () => {
-  const [filter, setFilter] = useState<string>('all');
+const events = {
+  request_saved: { label: 'Request saved', color: 'bg-sky-400' },
+  status_updated: { label: 'Status changed', color: 'bg-emerald-400' },
+  notes_updated: { label: 'Notes edited', color: 'bg-amber-400' },
+} satisfies Record<LogEntry['eventType'], { label: string; color: string }>;
 
-  const filteredLogs = filter === 'all' ? mockLogs : mockLogs.filter((log) => log.eventType === filter);
+const localTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' });
 
-  const getEventColor = (eventType: string) => {
-    switch (eventType) {
-      case 'message_received':
-        return 'bg-blue-900/30 text-blue-300 border-blue-700';
-      case 'ai_summary_generated':
-        return 'bg-purple-900/30 text-purple-300 border-purple-700';
-      case 'request_saved':
-        return 'bg-green-900/30 text-green-300 border-green-700';
-      case 'notification_sent':
-        return 'bg-cyan-900/30 text-cyan-300 border-cyan-700';
-      case 'status_updated':
-        return 'bg-amber-900/30 text-amber-300 border-amber-700';
-      default:
-        return 'bg-slate-900/30 text-slate-300 border-slate-700';
-    }
-  };
+interface LogsPageProps {
+  logs: LogEntry[];
+}
 
-  const getEventLabel = (eventType: string) => {
-    switch (eventType) {
-      case 'message_received':
-        return 'Message Received';
-      case 'ai_summary_generated':
-        return 'AI Summary Generated';
-      case 'request_saved':
-        return 'Request Saved';
-      case 'notification_sent':
-        return 'Notification Sent';
-      case 'status_updated':
-        return 'Status Updated';
-      default:
-        return eventType;
-    }
-  };
+export function LogsPage({ logs }: LogsPageProps) {
+  const [eventType, setEventType] = useState('');
+  const [query, setQuery] = useState('');
+  const term = query.trim().toLowerCase();
+  const matches = logs.filter((log) =>
+    (!eventType || eventType === log.eventType) && log.requestId.toLowerCase().includes(term)
+  );
 
-  const formatTime = (date: Date) => {
-    return date.toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    });
-  };
-
-  const formatDate = (date: Date) => {
-    return date.toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  };
+  function clearFilters() {
+    setQuery('');
+    setEventType('');
+  }
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-slate-50 mb-2">System Logs</h1>
-        <p className="text-slate-400 text-lg">Monitor all Telegram bot and automation events</p>
-      </div>
+      <header className="space-y-2">
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-50 sm:text-3xl">Activity log</h1>
+        <p className="text-sm leading-6 text-slate-400">
+          Request activity in this tab, newest first. Times are local. Messages and note contents stay out of the log.
+        </p>
+      </header>
 
-      <div className="flex flex-wrap gap-2">
-        <button
-          onClick={() => setFilter('all')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-            filter === 'all'
-              ? 'bg-blue-600 text-white'
-              : 'bg-slate-700 text-slate-300 hover:bg-slate-600'
-          }`}
-        >
-          All Events
-        </button>
-        <button
-          onClick={() => setFilter('message_received')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-            filter === 'message_received'
-              ? 'bg-blue-600 text-white'
-              : 'bg-slate-700 text-slate-300 hover:bg-slate-600'
-          }`}
-        >
-          Messages
-        </button>
-        <button
-          onClick={() => setFilter('ai_summary_generated')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-            filter === 'ai_summary_generated'
-              ? 'bg-blue-600 text-white'
-              : 'bg-slate-700 text-slate-300 hover:bg-slate-600'
-          }`}
-        >
-          AI Summaries
-        </button>
-        <button
-          onClick={() => setFilter('notification_sent')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-            filter === 'notification_sent'
-              ? 'bg-blue-600 text-white'
-              : 'bg-slate-700 text-slate-300 hover:bg-slate-600'
-          }`}
-        >
-          Notifications
-        </button>
-        <button
-          onClick={() => setFilter('status_updated')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-            filter === 'status_updated'
-              ? 'bg-blue-600 text-white'
-              : 'bg-slate-700 text-slate-300 hover:bg-slate-600'
-          }`}
-        >
-          Status Updates
-        </button>
-      </div>
-
-      <div className="bg-slate-800 border border-slate-700 rounded-xl overflow-hidden">
-        <div className="divide-y divide-slate-700">
-          {filteredLogs.length === 0 ? (
-            <div className="p-8 text-center">
-              <p className="text-slate-400">No events found for this filter</p>
-            </div>
-          ) : (
-            filteredLogs.map((log) => (
-              <div key={log.id} className="p-4 hover:bg-slate-700/50 transition-colors">
-                <div className="flex items-start gap-4">
-                  <div className="flex-shrink-0">
-                    <span className={`inline-block px-3 py-1 rounded-full text-xs font-semibold border ${getEventColor(log.eventType)}`}>
-                      {getEventLabel(log.eventType)}
-                    </span>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm text-slate-200 mb-1">{log.message}</p>
-                    <div className="flex items-center gap-4 text-xs text-slate-500">
-                      <span>Request: {log.requestId}</span>
-                      <span>{formatDate(log.timestamp)}</span>
-                      <span>{formatTime(log.timestamp)}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))
-          )}
+      <section className="rounded-xl border border-slate-800 bg-slate-900" aria-label="Request activity">
+        <div className="flex flex-wrap items-center gap-3 p-4">
+          <label className="relative min-w-0 grow basis-56">
+            <Search size={16} aria-hidden="true" className="absolute left-3 top-3.5 text-slate-400" />
+            <span className="sr-only">Search by request ID</span>
+            <input
+              type="search"
+              placeholder="Search by request ID"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              className="h-11 w-full rounded-lg border border-slate-700 bg-slate-950 pl-10 pr-3 text-sm text-slate-100 placeholder:text-slate-400 focus-visible:outline-sky-400"
+            />
+          </label>
+          <select
+            aria-label="Event type"
+            value={eventType}
+            onChange={(event) => setEventType(event.target.value)}
+            className="h-11 max-w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-slate-100 focus-visible:outline-sky-400"
+          >
+            <option value="">All events</option>
+            {Object.entries(events).map(([type, { label }]) => (
+              <option key={type} value={type}>{label}</option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={clearFilters}
+            disabled={!query && !eventType}
+            className="min-h-11 rounded-md text-sm font-medium text-sky-300 enabled:hover:text-sky-100 focus-visible:outline-sky-400 disabled:text-slate-500"
+          >
+            Clear filters
+          </button>
         </div>
-      </div>
 
-      <div className="bg-slate-800 border border-slate-700 rounded-xl p-6">
-        <h3 className="font-bold text-slate-50 mb-4">Log Statistics</h3>
-        <div className="grid md:grid-cols-3 gap-6">
-          <div>
-            <p className="text-sm text-slate-400 mb-1">Total Events</p>
-            <p className="text-3xl font-bold text-slate-50">{filteredLogs.length}</p>
-          </div>
-          <div>
-            <p className="text-sm text-slate-400 mb-1">Messages Today</p>
-            <p className="text-3xl font-bold text-slate-50">{filteredLogs.filter((l) => l.eventType === 'message_received').length}</p>
-          </div>
-          <div>
-            <p className="text-sm text-slate-400 mb-1">Notifications Sent</p>
-            <p className="text-3xl font-bold text-slate-50">{filteredLogs.filter((l) => l.eventType === 'notification_sent').length}</p>
-          </div>
-        </div>
-      </div>
+        <p role="status" className="border-t border-slate-800 bg-slate-950/50 px-4 py-2 text-xs text-slate-400">
+          {matches.length} of {logs.length} {logs.length === 1 ? 'event' : 'events'}
+        </p>
+        {matches.length ? (
+          <ol className="divide-y divide-slate-800">
+            {matches.map(({ id, requestId, timestamp, eventType: type, message }) => (
+              <li key={id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
+                <span className="inline-flex w-36 items-center gap-2 font-medium text-slate-100">
+                  <span className={`h-2 w-2 rounded-full ${events[type].color}`} />
+                  {events[type].label}
+                </span>
+                <span className="font-mono text-xs text-sky-300">{requestId}</span>
+                <span className="min-w-0 grow basis-52 break-words text-slate-300">{message}</span>
+                <time dateTime={timestamp.toISOString()} className="text-xs tabular-nums text-slate-400">
+                  {localTime.format(timestamp)}
+                </time>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="p-8 text-center text-sm text-slate-400">
+            {logs.length
+              ? 'No matching activity. Try part of a request ID or clear the filters.'
+              : 'No activity yet. Create a request in the simulator to see it here.'}
+          </p>
+        )}
+      </section>
     </div>
   );
-};
+}

@@ -4,11 +4,13 @@
 
 Never commit Telegram bot tokens, private environment files, API keys, chat IDs, webhook secrets, session files, cookies, databases, or logs.
 
-Use `.env.example` as the public configuration reference and keep real values in local environment files or a deployment secret manager.
+The demo needs no credentials. Use fictional messages and notes only. Reloading clears the in-memory workspace. Copying a reply writes it to the system clipboard, where it may outlive the tab.
+
+The placeholders in `.env.example` describe a possible backend. Keep real credentials in a separate server-side secret manager. Never expose them in frontend code, build output or VITE_ variables.
 
 ## Dependency Safety
 
-For dependency maintenance, use exact package versions and verify they were published at least 48 hours before changing `package.json` or `package-lock.json`. Do not use `@latest`, `npx`, `npm audit fix --force`, or unreviewed major upgrades for public-repo cleanup. Prefer removing unused packages over upgrading them, and use lockfile-only, ignore-scripts updates when a lockfile refresh is required.
+Install only from the reviewed lockfile with lifecycle scripts disabled. For dependency maintenance, use exact package versions and verify they were published at least 48 hours before changing `package.json` or `package-lock.json`. Do not use `@latest`, `npx`, `npm audit fix --force`, or unreviewed major upgrades for public-repo cleanup. Prefer removing unused packages over upgrading them, and use lockfile-only, ignore-scripts updates when a lockfile refresh is required.
 
 ## If a Secret Is Exposed
 
