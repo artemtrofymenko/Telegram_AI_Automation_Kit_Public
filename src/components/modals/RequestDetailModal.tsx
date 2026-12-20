@@ -62,6 +62,7 @@ export function RequestDetailModal({
 }: RequestDetailModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [notes, setNotes] = useState(request.internalNotes);
+  const [statusChanged, setStatusChanged] = useState(false);
   const dirty = notes !== request.internalNotes;
   const showSummary = request.summary && request.summary !== request.originalMessage.replace(/\s+/g, ' ');
 
@@ -110,10 +111,18 @@ export function RequestDetailModal({
             </time>
             <p className="mt-1">{request.priority} priority · {request.assignedTo}</p>
           </div>
-          <label>
-            <span className="mb-1 block font-medium text-ink">Status</span>
-            <RequestStatusSelect request={request} onChange={onStatusChange} />
-          </label>
+          <div>
+            <div className="mb-1 flex items-center justify-between gap-2 font-medium">
+              <span className="text-ink">Status</span>
+              <span role="status" className="text-xs text-accent">
+                {statusChanged && <>Saved<span className="sr-only"> as {request.status}</span></>}
+              </span>
+            </div>
+            <RequestStatusSelect request={request} onChange={(id, next) => {
+              onStatusChange(id, next);
+              setStatusChanged(true);
+            }} />
+          </div>
         </div>
 
         <section>
@@ -135,7 +144,7 @@ export function RequestDetailModal({
             onChange={(event) => setNotes(event.currentTarget.value)}
             rows={3}
             placeholder="Add context for the next person"
-            className="mt-2 w-full resize-y rounded-xl border border-control bg-canvas p-3 text-ink placeholder:text-muted"
+            className="mt-2 w-full resize-y rounded-xl border border-control bg-canvas p-3 text-ink"
           />
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <span role="status" className="text-xs text-muted">

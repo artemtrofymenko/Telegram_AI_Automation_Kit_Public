@@ -99,3 +99,39 @@ test('urgency respects negatives without hiding another urgent issue', () => {
   }
   assert.equal(triage('Non-urgent booking but I am locked out').priority, 'High');
 });
+
+test('charges to a specific person or card take precedence over a pricing question', () => {
+  for (const phrase of ['You charged me twice', 'You charged us twice', 'You charged my card twice']) {
+    const draft = triage(phrase + ' for Starter Bot. What is the correct price?');
+    assert.deepEqual([draft.assignedTo, draft.priority], ['Billing', 'High'], phrase);
+    assert.doesNotMatch(draft.suggestedReply, /\$/);
+  }
+});
+
+test('contracted negatives do not raise a routine request to High', () => {
+  for (const phrase of ["This isn't urgent.", 'This isn’t an urgent request.', 'These aren’t urgent.']) {
+    const draft = triage(phrase + ' Can I book a consultation?');
+    assert.deepEqual([draft.assignedTo, draft.priority], ['Scheduling', 'Low'], phrase);
+  }
+  assert.equal(triage("This isn't urgent but my card was charged twice.").priority, 'High');
+});
+
+test('denied incidents do not override a real request or mask a later issue', () => {
+  for (const prefix of ["I wasn't charged twice.", 'No duplicate charges.', 'I am not locked out.']) {
+    const draft = triage(prefix + ' How much does Starter Bot cost?');
+    assert.deepEqual([draft.assignedTo, draft.priority], ['Sales', 'Medium'], prefix);
+    assert.match(draft.suggestedReply, /\$300/);
+  }
+  const problem = triage("I wasn't locked out, but you charged me twice.");
+  assert.deepEqual([problem.assignedTo, problem.priority], ['Billing', 'High']);
+});
+
+test('a corrected charge count still routes the actual payment issue to Billing', () => {
+  for (const count of ['three times', '3 times', 'multiple times']) {
+    const text = 'I wasn’t charged twice, I was charged ' + count + ' for Starter Bot. What is the correct price?';
+    const draft = triage(text);
+    assert.deepEqual([draft.assignedTo, draft.priority], ['Billing', 'High']);
+  }
+  const regular = triage('I was not charged three times. What is the price of Starter Bot?');
+  assert.deepEqual([regular.assignedTo, regular.priority], ['Sales', 'Medium']);
+});

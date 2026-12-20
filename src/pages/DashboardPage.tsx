@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { RequestsTable } from '../components/dashboard/RequestsTable';
 import { RequestDetailModal } from '../components/modals/RequestDetailModal';
@@ -17,6 +17,17 @@ export function DashboardPage({
 }: DashboardPageProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = requests.find((request) => request.id === selectedId);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  const hadDialog = useRef(false);
+  useLayoutEffect(() => {
+    // During the close event, focus may still be inside the outgoing dialog.
+    // Check after unmount so native focus restoration gets the first chance.
+    if (hadDialog.current && !selectedId && document.activeElement === document.body) {
+      searchRef.current?.focus();
+    }
+    hadDialog.current = selectedId !== null;
+  }, [selectedId]);
 
   function changeStatus(id: string, status: RequestStatus) {
     onUpdateStatus(id, status);
@@ -39,13 +50,13 @@ export function DashboardPage({
           Simulate request
         </button>
       </div>
-      <RequestsTable requests={requests} onViewRequest={setSelectedId} onUpdateStatus={changeStatus} />
+      <RequestsTable requests={requests} searchRef={searchRef} onViewRequest={setSelectedId} onUpdateStatus={changeStatus} />
       {selected && (
         <RequestDetailModal
           key={selected.id}
           request={selected}
           onClose={() => setSelectedId(null)}
-          onStatusChange={changeStatus}
+          onStatusChange={onUpdateStatus}
           onUpdateNotes={onUpdateNotes}
         />
       )}

@@ -18,20 +18,24 @@ export function countByStatus(requests: readonly Request[]) {
 
 export type InboxSort = 'created' | 'priority';
 
+function searchText(value: string) {
+  return value.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
 export function findRequests(
   requests: readonly Request[],
   status: RequestStatus | null,
   query: string,
   sort: InboxSort,
 ) {
-  const term = query.trim().toLowerCase();
+  const term = searchText(query);
   const matches = requests.filter((request) => {
     if (status && request.status !== status) return false;
     if (!term) return true;
     return [
       request.id, `@${request.telegramUsername}`, request.type, request.assignedTo,
       request.originalMessage, request.summary,
-    ].some((value) => value.toLowerCase().includes(term));
+    ].some((value) => searchText(value).includes(term));
   });
 
   return matches.sort((a, b) => {

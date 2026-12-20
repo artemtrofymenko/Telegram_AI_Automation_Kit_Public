@@ -12,7 +12,19 @@ type Route = {
   reply: string;
 };
 
-const duplicateCharge = /\b(?:charged twice|double[ -]charg(?:ed|es?)|duplicate (?:charges?|payments?))\b/i;
+const chargeCount = /(?:twice|(?:two|three|four|five|six|seven|eight|nine|ten|multiple|several|[2-9]|[1-9]\d+) times)/;
+const chargeTarget = /(?:me|us|(?:my|our) (?:card|account))/;
+const duplicateCharge = new RegExp(
+  String.raw`\b(?:charged(?: ${chargeTarget.source})? ${chargeCount.source}|double[ -]charge[ds]?|duplicate (?:charges?|payments?))\b`,
+  'i',
+);
+
+// Remove only the denied incident. A second issue in the same message still counts.
+const deniedIncident = new RegExp(
+  String.raw`\b(?:no|not|never|(?:is|are|was|were|has|have)n['’]t) (?:(?:a|any|been|being) )?(?:${duplicateCharge.source}|locked out\b)`,
+  'gi',
+);
+
 const support: Route = {
   type: 'Support question', team: 'Support', reason: 'Help with an existing service',
   reply: 'What were you trying to do, and what happened instead? Please leave out passwords and private details.',
@@ -60,7 +72,7 @@ const fallback: Route = {
 export type Triage = Pick<Request, 'originalMessage' | 'type' | 'priority' | 'assignedTo' | 'summary' | 'classification' | 'suggestedReply'>;
 
 function detectPriority(text: string): Priority {
-  const low = /\b(?:no rush|no hurry|low priority|non[ -]?urgent|not (?:an? |very )?urgent)\b/gi;
+  const low = /\b(?:no rush|no hurry|low priority|non[ -]?urgent|(?:not|(?:is|are)n['’]t) (?:an? |very )?urgent)\b/gi;
   const remaining = text.replace(low, '');
   if (duplicateCharge.test(text) || /\b(?:urgent|asap|immediately|locked out)\b/i.test(remaining)) return 'High';
   return remaining.length < text.length ? 'Low' : 'Medium';
@@ -80,12 +92,13 @@ export function triage(input: string, preferences: Preferences = defaultPreferen
   const originalMessage = input.trim();
   if (!originalMessage || input.length > messageLimit) return null;
   const text = originalMessage.replace(/\s+/g, ' ');
-  const rule = rules.find(({ pattern }) => pattern.test(text)) ?? fallback;
+  const intent = text.replace(deniedIncident, ' ');
+  const rule = rules.find(({ pattern }) => pattern.test(intent)) ?? fallback;
   const excerpt = Array.from(text);
   return {
     originalMessage,
     type: rule.type,
-    priority: preferences.flagUrgent ? detectPriority(text) : 'Medium',
+    priority: preferences.flagUrgent ? detectPriority(intent) : 'Medium',
     assignedTo: preferences.routeToTeam ? rule.team : 'Unassigned',
     classification: rule.reason,
     summary: excerpt.length > 120 ? excerpt.slice(0, 119).join('') + '…' : text,

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type RefObject } from 'react';
 import { ArrowUpRight, Search } from 'lucide-react';
 import { findRequests } from '../../core/inbox';
 import type { InboxSort } from '../../core/inbox';
@@ -8,6 +8,7 @@ import { RequestStatusSelect } from './RequestStatusSelect';
 
 interface RequestsTableProps {
   requests: Request[];
+  searchRef: RefObject<HTMLInputElement>;
   onViewRequest: (id: string) => void;
   onUpdateStatus: (id: string, status: RequestStatus) => void;
 }
@@ -22,11 +23,16 @@ const dateFormat = new Intl.DateTimeFormat('en', {
   month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
 });
 
-export function RequestsTable({ requests, onViewRequest, onUpdateStatus }: RequestsTableProps) {
+export function RequestsTable({ requests, searchRef, onViewRequest, onUpdateStatus }: RequestsTableProps) {
   const [sort, setSort] = useState<InboxSort>('created');
   const [status, setStatus] = useState<RequestStatus | null>(null);
   const [query, setQuery] = useState('');
   const visible = findRequests(requests, status, query, sort);
+
+  function changeRowStatus(id: string, next: RequestStatus) {
+    if (status && status !== next) searchRef.current?.focus();
+    onUpdateStatus(id, next);
+  }
 
   return (
     <section aria-label="Requests" className="space-y-4">
@@ -37,12 +43,13 @@ export function RequestsTable({ requests, onViewRequest, onUpdateStatus }: Reque
             <label className="relative min-w-0 flex-1">
               <Search size={16} aria-hidden="true" className="absolute left-3 top-3.5 text-muted" />
               <input
+                ref={searchRef}
                 type="search"
                 aria-label="Search requests"
                 value={query}
                 onChange={(event) => setQuery(event.currentTarget.value)}
                 placeholder="Search ID, name or message"
-                className="min-h-11 w-full rounded-lg border border-control bg-canvas pl-9 pr-3 text-sm text-ink placeholder:text-muted"
+                className="min-h-11 w-full rounded-lg border border-control bg-canvas pl-9 pr-3 text-sm text-ink"
               />
             </label>
             <select
@@ -103,7 +110,7 @@ export function RequestsTable({ requests, onViewRequest, onUpdateStatus }: Reque
                 </span>
               </button>
               <div className="md:w-48 md:shrink-0">
-                <RequestStatusSelect request={request} onChange={onUpdateStatus} />
+                <RequestStatusSelect request={request} onChange={changeRowStatus} />
               </div>
             </li>
           ))}

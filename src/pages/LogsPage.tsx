@@ -46,7 +46,7 @@ export function LogsPage({ logs }: LogsPageProps) {
               placeholder="Search by request ID"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              className="h-11 w-full rounded-lg border border-control bg-canvas pl-10 pr-3 text-sm text-ink placeholder:text-muted"
+              className="h-11 w-full rounded-lg border border-control bg-canvas pl-10 pr-3 text-sm text-ink"
             />
           </label>
           <select

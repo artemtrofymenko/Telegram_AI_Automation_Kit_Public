@@ -57,3 +57,15 @@ test('search leaves private notes out of the results', () => {
   assert.deepEqual(findRequests([withNotes], null, 'handoff', 'created'), []);
   assert.equal(findRequests([withNotes], null, 'req-001', 'created')[0], withNotes);
 });
+
+test('search finds a phrase across whitespace beyond the visible summary', () => {
+  const long = {
+    ...inbox[0],
+    originalMessage: 'Order details. '.repeat(12) + 'I was charged\r\n  twice.',
+    summary: 'Order details…',
+  };
+  for (const query of ['charged twice', ' CHARGED   TWICE ', 'charged\ttwice']) {
+    assert.deepEqual(ids(findRequests([long], 'New', query, 'created')), ['REQ-001'], query);
+    assert.deepEqual(findRequests([long], 'Resolved', query, 'created'), []);
+  }
+});
