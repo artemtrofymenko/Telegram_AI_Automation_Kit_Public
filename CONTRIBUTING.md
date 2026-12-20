@@ -28,6 +28,7 @@ The check runs `npm test`, `npm run typecheck`, `npm run lint`, and `npm run bui
 - Follow the [sample request](README.md#try-one-request) in a fresh tab. Confirm that the status and notes survive navigation and that the activity log omits the message and note text.
 - Turn off **Detect priority** in **Settings** and try the billing message again. The new preview should have **Medium** priority. The existing request should keep **High** priority.
 - For interface changes, check a narrow screen and keyboard navigation. Open a request, close it with Escape, and verify that you can continue from the dashboard.
+- Switch between **Day** and **Night** with the arrow keys while the theme control has focus. Confirm a draft and an active dashboard filter each survive a theme change.
 - Reload and confirm that the original sample data and default settings return.
 
 ## Pull requests

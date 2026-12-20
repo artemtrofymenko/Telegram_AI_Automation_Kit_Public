@@ -12,7 +12,7 @@ export function RequestStatusSelect({ request, onChange }: RequestStatusSelectPr
       aria-label={`Status for ${request.id}`}
       value={request.status}
       onChange={(event) => onChange(request.id, event.currentTarget.value as RequestStatus)}
-      className="min-h-11 w-full min-w-0 rounded-lg border border-slate-700 bg-slate-950 px-2 text-sm text-slate-100 hover:border-slate-500"
+      className="min-h-11 w-full min-w-0 rounded-lg border border-control bg-canvas px-2 text-sm text-ink hover:border-accent"
     >
       {statuses.map((status) => <option key={status}>{status}</option>)}
     </select>

@@ -27,13 +27,13 @@ export function DashboardPage({
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-50 sm:text-3xl">Dashboard</h1>
-          <p className="mt-1 text-sm text-slate-400">Filter by status or open a request to review the reply.</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Dashboard</h1>
+          <p className="mt-1 text-sm text-muted">Filter by status or open a request to review the reply.</p>
         </div>
         <button
           type="button"
           onClick={onSimulate}
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-sky-400 px-4 text-sm font-semibold text-slate-950 hover:bg-sky-300"
+          className="primary"
         >
           <Plus size={16} aria-hidden="true" />
           Simulate request

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Sidebar, type Page } from './components/layout/Sidebar';
+import { ThemeSelector } from './components/layout/ThemeSelector';
 import { ToastContainer } from './components/layout/ToastContainer';
 import { useRequests } from './hooks/useRequests';
 import { useToast } from './hooks/useToast';
@@ -67,15 +68,18 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-50 lg:flex">
+    <div className="min-h-screen bg-canvas text-ink lg:flex">
       <Sidebar currentPage={page} onNavigate={navigate} newCount={requests.filter(r => r.status === 'New').length} />
       <main ref={main} tabIndex={-1} className="min-w-0 flex-1 outline-none">
         <div className="mx-auto max-w-7xl px-4 pb-12 sm:px-7 xl:px-12">
-          <div className="mb-6 flex items-center justify-between gap-2 border-b border-slate-800 py-4 text-xs text-slate-400 sm:mb-8 sm:py-5">
-            <span className="flex items-center gap-2 font-medium text-sky-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />Local demo
-            </span>
-            <span>Reload to reset this tab</span>
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-2 border-b border-line py-3 sm:mb-8 sm:py-4">
+            <div className="flex items-center gap-3">
+              <span className="flex items-center gap-1.5 text-xs font-medium text-accent sm:gap-2 sm:text-sm">
+                <span className="h-2 w-2 rounded-full bg-accent" />Local demo
+              </span>
+              <span className="hidden border-l border-line pl-3 text-xs text-muted sm:inline">Reload to reset this tab</span>
+            </div>
+            <ThemeSelector />
           </div>
           {view()}
         </div>

@@ -29,21 +29,21 @@ const steps = [
 
 export function AutomationFlowDiagram() {
   return (
-    <ol className="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900">
+    <ol className="divide-y divide-line rounded-xl border border-line bg-panel">
       {steps.map(({ icon: Icon, title, demo, live }, index) => (
         <li key={title} className="grid gap-4 p-5 lg:grid-cols-[12rem_1fr] lg:gap-6 lg:p-6">
-          <h2 className="flex items-start gap-3 text-sm font-semibold leading-6 text-slate-50">
-            <Icon size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-sky-400" />
+          <h2 className="flex items-start gap-3 text-sm font-semibold leading-6 text-ink">
+            <Icon size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-accent" />
             {index + 1}. {title}
           </h2>
           <dl className="grid gap-4 text-sm leading-6 md:grid-cols-2 lg:gap-6">
             <div>
-              <dt className="mb-1 text-xs font-medium text-sky-300">In this demo</dt>
-              <dd className="text-slate-200">{demo}</dd>
+              <dt className="mb-1 text-xs font-medium text-accent">In this demo</dt>
+              <dd className="text-copy">{demo}</dd>
             </div>
             <div>
-              <dt className="mb-1 text-xs font-medium text-slate-400">For a live bot</dt>
-              <dd className="text-slate-400">{live}</dd>
+              <dt className="mb-1 text-xs font-medium text-muted">For a live bot</dt>
+              <dd className="text-muted">{live}</dd>
             </div>
           </dl>
         </li>

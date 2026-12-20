@@ -18,6 +18,8 @@ The hosted site may still show an earlier release. The walkthrough below starts 
 4. Type a fictional handoff note under **Internal notes**, select **Save notes**, then close the request.
 5. In **Activity log**, search for `REQ-012`. You should see three events, newest first. The log records the note edit, status change, and request creation. It omits the message and note text.
 
+Switch between **Day** and **Night** in the top bar. Your draft, filters and requests stay in place. Reloading returns the demo to Day.
+
 Use **Menu** on small screens. To try a different path, pick a message in **Use cases** or a pricing question in **Sample packages**. Both open an editable draft in the simulator.
 
 ## Demo limits
