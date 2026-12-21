@@ -1,63 +1,82 @@
-import React from 'react';
-import { LayoutDashboard, MessageSquare, Settings, Package, FileText, BookOpen, Zap, Home } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Activity, ArrowUpRight, Boxes, ChevronDown, FileText, Home, Inbox, MessageCircle, Settings2, Workflow, Send } from 'lucide-react';
+
+const sections = [
+  { title: 'Workspace', pages: [
+    { id: 'landing', label: 'Overview', icon: Home },
+    { id: 'bot-flow', label: 'Simulator', icon: MessageCircle },
+    { id: 'dashboard', label: 'Dashboard', icon: Inbox },
+    { id: 'logs', label: 'Activity log', icon: Activity },
+  ] },
+  { title: 'Explore', pages: [
+    { id: 'automation', label: 'Automation flow', icon: Workflow },
+    { id: 'portfolio', label: 'Use cases', icon: FileText },
+    { id: 'packages', label: 'Sample packages', icon: Boxes },
+    { id: 'settings', label: 'Settings', icon: Settings2 },
+  ] },
+] as const;
+
+export type Page = typeof sections[number]['pages'][number]['id'];
 
 interface SidebarProps {
-  currentPage: string;
-  onNavigate: (page: string) => void;
+  currentPage: Page;
+  onNavigate: (page: Page) => void;
+  newCount: number;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ currentPage, onNavigate }) => {
-  const menuItems = [
-    { id: 'landing', label: 'Home', icon: Home },
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'bot-flow', label: 'Bot Flow', icon: MessageSquare },
-    { id: 'automation', label: 'Automation', icon: Zap },
-    { id: 'portfolio', label: 'Use Cases', icon: BookOpen },
-    { id: 'packages', label: 'Packages', icon: Package },
-    { id: 'logs', label: 'Logs', icon: FileText },
-    { id: 'settings', label: 'Settings', icon: Settings },
-  ];
+export function Sidebar({ currentPage, onNavigate, newCount }: SidebarProps) {
+  const [expanded, setExpanded] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
 
   return (
-    <div className="w-64 bg-slate-900 text-slate-50 flex flex-col h-screen border-r border-slate-800">
-      <div className="p-6 border-b border-slate-800">
-        <div className="flex items-center gap-2 mb-1">
-          <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
-          <h1 className="text-sm font-bold leading-tight">Telegram AI<br />Business Bot Kit</h1>
+    <aside className="shrink-0 border-b border-line bg-panel lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:overflow-y-auto lg:border-b-0 lg:border-r"
+      onKeyDown={event => {
+        if (event.key === 'Escape' && expanded) {
+          setExpanded(false);
+          toggle.current?.focus();
+        }
+      }}
+    >
+      <div className="flex items-center justify-between gap-2 p-4 lg:px-5 lg:py-7">
+        <div className="flex items-center gap-3">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-action text-white">
+            <Send size={19} aria-hidden="true" />
+          </span>
+          <div className="text-sm font-bold leading-tight tracking-tight">Telegram AI<br />Automation Kit</div>
         </div>
-        <p className="text-xs text-amber-400/80 mt-2">Demo Mode — Mock Data</p>
+        <button ref={toggle} type="button" className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm text-copy lg:hidden"
+          aria-expanded={expanded} aria-controls="sections" onClick={() => setExpanded(!expanded)}>
+          Menu <ChevronDown size={16} aria-hidden="true" className={expanded ? 'rotate-180' : ''} />
+        </button>
       </div>
-
-      <nav className="flex-1 overflow-y-auto">
-        <ul className="space-y-1 p-4">
-          {menuItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = currentPage === item.id;
-            return (
-              <li key={item.id}>
-                <button
-                  onClick={() => onNavigate(item.id)}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors text-sm font-medium ${
-                    isActive
-                      ? 'bg-blue-600 text-white'
-                      : 'text-slate-300 hover:bg-slate-800 hover:text-slate-50'
-                  }`}
-                >
-                  <Icon size={18} />
-                  {item.label}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+      <nav id="sections" className={(expanded ? 'block' : 'hidden') + ' space-y-7 px-3 pb-5 lg:block lg:pt-4'} aria-label="Main">
+        {sections.map(section => (
+          <section key={section.title}>
+            <h2 className="eyebrow mb-2 px-3 text-muted">{section.title}</h2>
+            <ul className="space-y-1">
+              {section.pages.map(({ id, label, icon: Icon }) => (
+                <li key={id}>
+                  <button type="button" aria-current={currentPage === id ? 'page' : undefined}
+                    className={'flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium ' +
+                      (currentPage === id ? 'bg-tint text-accent' : 'text-copy hover:bg-subtle hover:text-ink')}
+                    onClick={() => { setExpanded(false); onNavigate(id); }}>
+                    <Icon size={17} aria-hidden="true" />{label}
+                    {id === 'dashboard' && newCount > 0 && (
+                      <span className="ml-auto rounded bg-subtle px-2 py-0.5 text-xs text-copy">
+                        {newCount}<span className="sr-only"> new requests</span>
+                      </span>
+                    )}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+        <a className="flex items-center gap-2 border-t border-line px-3 pt-5 text-sm text-muted hover:text-ink"
+          href="https://github.com/artemtrofymenko/Telegram_AI_Automation_Kit_Public" target="_blank" rel="noreferrer">
+          Source on GitHub <ArrowUpRight size={15} aria-hidden="true" />
+        </a>
       </nav>
-
-      <div className="p-4 border-t border-slate-800">
-        <p className="text-xs text-slate-400 text-center">
-          Built for custom<br />
-          business automation
-        </p>
-      </div>
-    </div>
+    </aside>
   );
-};
+}

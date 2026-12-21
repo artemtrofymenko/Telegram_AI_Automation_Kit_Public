@@ -1,142 +1,76 @@
-import React, { useState, useEffect } from 'react';
-import { MessageCircle, Send } from 'lucide-react';
+import { ArrowRight, Inbox, MessageCircle } from 'lucide-react';
+import { messageLimit, triage, type Preferences, type Triage } from '../../core/triage';
+import { mockCaseStudies } from '../../data/mockData';
 
-interface Message {
-  id: number;
-  role: 'customer' | 'bot';
-  text: string;
+export interface SimulatorProps {
+  message: string;
+  onChange: (value: string) => void;
+  preferences: Preferences;
+  onSave: (request: Triage) => void;
 }
 
-const scriptedMessages: Message[] = [
-  { id: 1, role: 'customer', text: 'Hi, I need pricing for your AI automation service and want to book a consultation.' },
-  { id: 2, role: 'bot', text: 'Thanks for reaching out! What type of service are you interested in?' },
-  { id: 3, role: 'customer', text: 'AI automation for incoming leads.' },
-  { id: 4, role: 'bot', text: 'Perfect! I\'ve collected your request and sent it to the team.' },
-];
-
-export const BotFlowSimulator: React.FC = () => {
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [showOutput, setShowOutput] = useState(false);
-
-  useEffect(() => {
-    setMessages([]);
-    setShowOutput(false);
-
-    const timeoutIds: number[] = [];
-
-    scriptedMessages.forEach((msg, index) => {
-      const messageTimeoutId = window.setTimeout(() => {
-        setMessages((prev) => {
-          if (prev.some((existingMsg) => existingMsg.id === msg.id)) {
-            return prev;
-          }
-
-          return [...prev, msg];
-        });
-
-        if (index === scriptedMessages.length - 1) {
-          const outputTimeoutId = window.setTimeout(() => setShowOutput(true), 500);
-          timeoutIds.push(outputTimeoutId);
-        }
-      }, index * 800);
-
-      timeoutIds.push(messageTimeoutId);
-    });
-
-    return () => {
-      timeoutIds.forEach((timeoutId) => window.clearTimeout(timeoutId));
-    };
-  }, []);
-
+export function BotFlowSimulator({ message, onChange, preferences, onSave }: SimulatorProps) {
+  const draft = triage(message, preferences);
+  const tooLong = message.length > messageLimit;
+  const hint = tooLong
+    ? 'Shorten the message to ' + messageLimit + ' characters or fewer.'
+    : 'Enter a message or choose an example to preview the request.';
   return (
-    <div className="grid lg:grid-cols-2 gap-8">
-      <div className="bg-slate-800 border border-slate-700 rounded-xl overflow-hidden flex flex-col h-96">
-        <div className="bg-slate-900 border-b border-slate-700 px-4 py-3 flex items-center gap-2">
-          <MessageCircle size={20} className="text-blue-400" />
-          <h3 className="font-semibold text-slate-50">Telegram Conversation</h3>
+    <div className="grid items-start gap-5 xl:grid-cols-2">
+      <section className="min-w-0 space-y-5 rounded-xl border border-line bg-panel p-5 sm:p-6">
+        <h2 className="flex items-center gap-2 text-lg font-semibold">
+          <MessageCircle size={19} aria-hidden="true" className="text-accent" /> Incoming message
+        </h2>
+        <label className="block space-y-2 text-sm text-copy">
+          <span>Start with an example</span>
+          <select className="w-full rounded-lg border border-control bg-canvas p-3"
+            value={mockCaseStudies.some(sample => sample.exampleMessage === message) ? message : ''}
+            onChange={event => onChange(event.target.value)}>
+            <option value="">Custom message</option>
+            {mockCaseStudies.map(sample => <option key={sample.id} value={sample.exampleMessage}>{sample.title}</option>)}
+          </select>
+        </label>
+        <div>
+          <label htmlFor="message" className="text-sm text-copy">Customer message</label>
+          <textarea id="message" className="mt-2 block w-full resize-y rounded-xl border border-control bg-canvas px-4 py-3 leading-6"
+            rows={5} value={message} aria-invalid={tooLong} placeholder="Could I book a consultation for Friday?"
+            onChange={event => onChange(event.target.value)} aria-describedby="message-hint" />
+          <div className="mt-2 flex items-center justify-between gap-3 text-xs text-muted">
+            <span id="message-hint" className={tooLong ? 'text-warning' : undefined}>
+              {tooLong ? hint : 'Fictional details only'}
+            </span>
+            <span className="tabular-nums">{message.length} / {messageLimit}</span>
+          </div>
         </div>
-
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          {messages.map((msg) => (
-            <div
-              key={msg.id}
-              className={`flex ${msg.role === 'customer' ? 'justify-end' : 'justify-start'} animate-fade-in`}
-            >
-              <div
-                className={`max-w-xs lg:max-w-sm rounded-lg px-4 py-2 text-sm ${
-                  msg.role === 'customer'
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-slate-700 text-slate-50'
-                }`}
-              >
-                {msg.text}
-              </div>
+        <button type="button" onClick={() => onChange('')} disabled={!message}
+          className="text-sm font-medium text-accent hover:underline disabled:opacity-50">Clear message</button>
+      </section>
+      <section className="min-w-0 space-y-5 rounded-xl border border-line bg-panel p-5 sm:p-6">
+        <h2 className="flex items-center gap-2 text-lg font-semibold">
+          <Inbox size={19} aria-hidden="true" className="text-accent" /> Request preview
+        </h2>
+        <p className="sr-only" role="status">{draft ? draft.type + ', ' + draft.priority + ' priority' : hint}</p>
+        {draft ? (
+          <>
+            <dl className="grid grid-cols-2 gap-4 text-sm">
+              <div><dt className="text-muted">Request type</dt><dd className="mt-1">{draft.type}</dd></div>
+              <div><dt className="text-muted">Priority</dt><dd className="mt-1">{draft.priority}</dd></div>
+              <div><dt className="text-muted">Owner</dt><dd className="mt-1">{draft.assignedTo}</dd></div>
+              <div><dt className="text-muted">Rule</dt><dd className="mt-1">{draft.classification}</dd></div>
+            </dl>
+            <div className="space-y-2 rounded-xl bg-subtle p-4">
+              <h3 className="eyebrow text-accent">Suggested reply</h3>
+              <p className="text-sm leading-6 text-ink">{draft.suggestedReply}</p>
             </div>
-          ))}
-        </div>
-
-        <div className="border-t border-slate-700 p-4 bg-slate-900">
-          <div className="flex gap-2 opacity-60">
-            <input
-              type="text"
-              placeholder="Try typing something..."
-              disabled
-              className="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-400 placeholder-slate-600"
-            />
-            <button disabled className="bg-blue-600/50 p-2 rounded-lg">
-              <Send size={18} />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {showOutput && (
-        <div className="animate-fade-in space-y-4">
-          <div className="bg-slate-800 border border-slate-700 rounded-xl p-6">
-            <h3 className="font-bold text-slate-50 mb-4">Generated Output</h3>
-
-            <div className="space-y-4">
-              <div>
-                <p className="text-xs font-semibold text-slate-400 uppercase mb-2">Request Type</p>
-                <div className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2">
-                  <span className="text-sm text-blue-300">Lead intake</span>
-                </div>
-              </div>
-
-              <div>
-                <p className="text-xs font-semibold text-slate-400 uppercase mb-2">Priority</p>
-                <div className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2">
-                  <span className="text-sm text-amber-300 font-medium">Medium</span>
-                </div>
-              </div>
-
-              <div>
-                <p className="text-xs font-semibold text-slate-400 uppercase mb-2">AI Summary</p>
-                <div className="bg-slate-900 border border-slate-700 rounded-lg p-3">
-                  <p className="text-sm text-slate-200 leading-relaxed">
-                    Customer inquires about AI automation pricing and wants to schedule a consultation for lead intake. Interested in service overview and booking availability.
-                  </p>
-                </div>
-              </div>
-
-              <div>
-                <p className="text-xs font-semibold text-slate-400 uppercase mb-2">Suggested Reply</p>
-                <div className="bg-slate-900 border border-slate-700 rounded-lg p-3">
-                  <p className="text-sm text-slate-200 leading-relaxed">
-                    Thanks for the interest! Our lead intake automation starts at $300. Let's schedule a quick call to understand your workflow. Available next week?
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-green-900/30 border border-green-800 rounded-xl p-4">
-            <p className="text-sm text-green-300">
-              ✓ Request saved • Notification sent • Dashboard updated
-            </p>
-          </div>
-        </div>
-      )}
+          </>
+        ) : (
+          <p className="text-sm leading-6 text-muted">{tooLong ? 'Your full message is still in the editor.' : hint}</p>
+        )}
+        <button type="button" disabled={!draft} className="primary w-full" onClick={() => draft && onSave(draft)}>
+          Add to dashboard <ArrowRight size={17} aria-hidden="true" />
+        </button>
+        <p className="text-xs leading-5 text-muted">The draft stays in this tab. The reply is never sent.</p>
+      </section>
     </div>
   );
-};
+}

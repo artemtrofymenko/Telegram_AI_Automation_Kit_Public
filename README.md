@@ -1,87 +1,69 @@
 # Telegram AI Automation Kit
 
-Telegram AI Automation Kit is a public starter kit for turning Telegram bot conversations into AI-assisted business request workflows.
+Turn a Telegram-style message into a support request, review the suggested reply, and track the follow-up in a dashboard.
 
-The current app is a frontend implementation with mock data. It demonstrates how incoming Telegram messages can become structured requests, summaries, priorities, suggested replies, logs, and dashboard follow-up without requiring live credentials.
+> My order hasn't arrived and I was charged twice!
 
-## What It Does
+With the default rules, the phrase **charged twice** routes this message to **Billing** with **High** priority. The suggested reply asks for an order reference and reminds the customer to leave out card details.
 
-- Shows a Telegram-style intake flow for customer and internal messages.
-- Classifies requests by type, priority, status, and owner.
-- Displays AI-assisted summaries and suggested replies.
-- Provides dashboard views for requests, logs, settings, packages, and use cases.
-- Keeps demo settings local to the browser session only.
-- Documents the configuration shape needed for live Telegram and AI integrations.
+[Open the hosted demo](https://telegram-ai-automation-bot-kit.netlify.app/) · [Run locally](#run-locally) · [Contribute](CONTRIBUTING.md)
 
-## Key Features
+The hosted site may still show an earlier release. The walkthrough below starts on **Overview** with a **Billing** example.
 
-- React, TypeScript, Vite, and Tailwind CSS frontend.
-- Mock request data and activity logs for local demos.
-- Bot flow simulator for testing intake and response paths.
-- Request detail modal with status updates and suggested reply copy action.
-- Settings screen for Telegram token, chat ID, AI provider, storage mode, and prompt examples.
-- Public safety defaults: no committed secrets, no live API calls, and no persistent credential storage.
+## Try one request
 
-## Requirements
+1. On **Overview**, select **Billing** and then **Try this message**.
+2. In **Simulator**, check the matched rule and suggested reply. Select **Add to dashboard**.
+3. Open **REQ-012** in **Dashboard**. This is the first new request in a fresh tab. Set its status to **In progress**.
+4. Type a fictional handoff note under **Internal notes**, select **Save notes**, then close the request.
+5. In **Activity log**, search for `REQ-012`. You should see three events, newest first. The log records the note edit, status change, and request creation. It omits the message and note text.
 
-- Node.js 18 or newer.
-- npm.
-- A Telegram bot token from BotFather only if you build or connect a live bot backend.
+Switch between **Day** and **Night** in the top bar. Your draft, filters and requests stay in place. Reloading returns the demo to Day.
 
-## Quick Start
+Use **Menu** on small screens. To try a different path, pick a message in **Use cases** or a pricing question in **Sample packages**. Both open an editable draft in the simulator.
 
-```bash
-git clone <your-fork-url>
+## Demo limits
+
+- The app uses English keyword rules and reply templates. The first matching rule wins. Unmatched messages stay unassigned for human review.
+- No Telegram bot, AI provider, or shared database is connected. **Copy reply** puts text on your clipboard if permission is available. You can also copy it manually. The app never sends a reply.
+- Use fictional details only. Changes stay in memory in this tab. Reloading restores the 11 sample requests, their initial activity, and the default settings.
+- **Settings** controls routing and priority for new simulations. **Restore defaults** resets those two switches and leaves existing requests intact.
+
+## Run locally
+
+Use Node.js 24 and npm. The demo needs no credentials or `.env` file.
+
+```sh
+git clone https://github.com/artemtrofymenko/Telegram_AI_Automation_Kit_Public.git
 cd Telegram_AI_Automation_Kit_Public
-npm install
-cp .env.example .env.local
+```
+
+To review a pull request, switch to its branch first. Run the tests from the repository root without installing dependencies.
+
+```sh
+node --test scripts/*.test.mjs
+```
+
+To start the app, use the reviewed `package-lock.json` unchanged. Follow the [48-hour dependency policy](SECURITY.md#dependency-safety) before installing packages.
+
+```sh
+npm ci --ignore-scripts
 npm run dev
 ```
 
-Fill `.env.local` with your own values only when testing live integrations. The included frontend mock works without real Telegram, AI, or storage credentials.
+Open the local URL printed by Vite. Run `npm test` to repeat the tests or `npm run check` to run tests, type checking, linting, and a production build in order. Use `npm run preview` to inspect the built app.
 
-## Environment Variables
+## Adapt the kit
 
-Use `.env.example` as the public configuration reference. It contains placeholders only:
+The frontend uses React, TypeScript, Vite, and Tailwind CSS.
 
-- `TELEGRAM_BOT_TOKEN`
-- `TELEGRAM_CHAT_ID`
-- `AI_API_KEY`
-- `WEBHOOK_SECRET`
+| To change | Start here |
+| --- | --- |
+| Routing rules, priority and replies | [triage.ts](src/core/triage.ts) |
+| Requests, status changes, notes and activity | [workspace.ts](src/core/workspace.ts) |
+| Search, sorting and status counts | [inbox.ts](src/core/inbox.ts) |
+| Sample requests, messages and prices | [mockData.ts](src/data/mockData.ts) |
 
-Do not commit `.env`, `.env.local`, `.env.production`, or any other file containing real credentials.
+For static hosting, run `npm run build` and publish only `dist/`. For a live integration, see **Automation flow** in the demo. Handle incoming updates, credentials, storage, and outbound replies on a separate backend. Keep secrets out of the frontend bundle and follow the [security policy](SECURITY.md) for private reporting and credential rotation.
 
-## Development Commands
-
-These commands are defined in `package.json`:
-
-```bash
-npm run dev
-npm run build
-npm run lint
-npm run preview
-npm run typecheck
-npm run test:readiness
-```
-
-## Deployment Notes
-
-The current project builds as a static Vite app:
-
-```bash
-npm run build
-```
-
-Deploy the generated `dist` folder to any static hosting provider. For a real Telegram bot, keep bot tokens, AI keys, webhook secrets, and storage credentials on a backend or secret-managed deployment environment. Do not expose live secrets in the browser bundle.
-
-## Security and Privacy
-
-- The repository should contain placeholders only, never real bot tokens or API keys.
-- Demo data is synthetic and should not contain private customer information.
-- The frontend does not send mock settings to Telegram, AI providers, or storage services.
-- Rotate any exposed Telegram bot token immediately and update your deployment secrets.
-- See `SECURITY.md` for reporting guidance.
-
-## License
-
-MIT License. See `LICENSE` for details.
+[MIT license](LICENSE)

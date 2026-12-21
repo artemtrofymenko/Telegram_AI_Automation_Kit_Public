@@ -1,7 +1,7 @@
 {
   "name": "telegram-ai-automation-kit",
   "version": "0.1.0",
-  "description": "A public starter kit for Telegram bot workflows that turn incoming messages into AI-assisted request dashboards.",
+  "description": "A local Telegram-style inbox demo with rule-based routing, editable requests and an activity log.",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -10,7 +10,9 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
-    "test:readiness": "node --test scripts/project-readiness.test.mjs"
+    "test": "node --test scripts/*.test.mjs",
+    "test:readiness": "node --test scripts/project-readiness.test.mjs",
+    "check": "npm test && npm run typecheck && npm run lint && npm run build"
   },
   "dependencies": {
     "lucide-react": "^0.344.0",

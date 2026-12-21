@@ -2,19 +2,64 @@
 @tailwind components;
 @tailwind utilities;
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
+@layer base {
+  :root {
+    color-scheme: light;
+    --canvas: #f5f8fc;
+    --panel: #ffffff;
+    --subtle: #edf2f8;
+    --line: #d7e0ec;
+    --control: #7c8da4;
+    --ink: #0f172a;
+    --copy: #334155;
+    --muted: #506078;
+    --accent: #1d4ed8;
+    --tint: #e6efff;
+    --action: #2563eb;
+    --action-hover: #1d4ed8;
+    --warning: #92400e;
+    --danger: #be123c;
+    --success: #047857;
+    --waiting: #7c3aed;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+
+  :root[data-theme='night'] {
+    color-scheme: dark;
+    --canvas: #0f172a;
+    --panel: #1e293b;
+    --subtle: #2b3a51;
+    --line: #3a4b64;
+    --control: #7d90ac;
+    --ink: #f8fafc;
+    --copy: #e2e8f0;
+    --muted: #b7c6db;
+    --accent: #93c5fd;
+    --tint: #203b63;
+    --warning: #fcd34d;
+    --danger: #fda4af;
+    --success: #6ee7b7;
+    --waiting: #c4b5fd;
   }
+
+  body { @apply bg-canvas text-ink antialiased; }
+  input::placeholder, textarea::placeholder { @apply text-muted; }
+  :is(a, button, input, select, textarea, summary):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+  ::selection { @apply bg-action text-white; }
 }
 
-@layer utilities {
-  .animate-fade-in {
-    animation: fadeIn 0.3s ease-out;
+@layer components {
+  .primary, .secondary {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50;
   }
+  .primary { @apply bg-action text-white enabled:hover:bg-action-hover; }
+  .secondary { @apply border border-control bg-panel text-ink enabled:hover:bg-subtle; }
+  .page-title { @apply text-2xl font-semibold tracking-tight text-ink sm:text-3xl; }
+  .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.14em]; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; }
 }

@@ -1,173 +1,121 @@
-import React, { useState } from 'react';
-import { Eye, Play, CheckCircle2 } from 'lucide-react';
-import { Request, RequestStatus } from '../../types/index';
+import { useState, type RefObject } from 'react';
+import { ArrowUpRight, Search } from 'lucide-react';
+import { findRequests } from '../../core/inbox';
+import type { InboxSort } from '../../core/inbox';
+import type { Priority, Request, RequestStatus } from '../../types';
+import { DashboardStats } from './DashboardStats';
+import { RequestStatusSelect } from './RequestStatusSelect';
 
 interface RequestsTableProps {
   requests: Request[];
-  onViewRequest: (request: Request) => void;
-  onUpdateStatus: (requestId: string, status: RequestStatus) => void;
+  searchRef: RefObject<HTMLInputElement>;
+  onViewRequest: (id: string) => void;
+  onUpdateStatus: (id: string, status: RequestStatus) => void;
 }
 
-export const RequestsTable: React.FC<RequestsTableProps> = ({ requests, onViewRequest, onUpdateStatus }) => {
-  const [sortBy, setSortBy] = useState<'created' | 'priority'>('created');
+const priorityColor: Record<Priority, string> = {
+  High: 'text-danger',
+  Medium: 'text-warning',
+  Low: 'text-copy',
+};
 
-  const sortedRequests = [...requests].sort((a, b) => {
-    if (sortBy === 'created') {
-      return b.createdAt.getTime() - a.createdAt.getTime();
-    }
-    const priorityOrder = { High: 0, Medium: 1, Low: 2 };
-    return priorityOrder[a.priority as 'High' | 'Medium' | 'Low'] - priorityOrder[b.priority as 'High' | 'Medium' | 'Low'];
-  });
+const dateFormat = new Intl.DateTimeFormat('en', {
+  month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+});
 
-  const getStatusColor = (status: RequestStatus) => {
-    switch (status) {
-      case 'New':
-        return 'bg-blue-900 text-blue-200 border-blue-700';
-      case 'In progress':
-        return 'bg-amber-900 text-amber-200 border-amber-700';
-      case 'Waiting for customer':
-        return 'bg-purple-900 text-purple-200 border-purple-700';
-      case 'Resolved':
-        return 'bg-green-900 text-green-200 border-green-700';
-      default:
-        return 'bg-slate-700 text-slate-200 border-slate-600';
-    }
-  };
+export function RequestsTable({ requests, searchRef, onViewRequest, onUpdateStatus }: RequestsTableProps) {
+  const [sort, setSort] = useState<InboxSort>('created');
+  const [status, setStatus] = useState<RequestStatus | null>(null);
+  const [query, setQuery] = useState('');
+  const visible = findRequests(requests, status, query, sort);
 
-  const getPriorityColor = (priority: string) => {
-    switch (priority) {
-      case 'High':
-        return 'bg-red-900 text-red-200 border-red-700';
-      case 'Medium':
-        return 'bg-amber-900 text-amber-200 border-amber-700';
-      case 'Low':
-        return 'bg-blue-900 text-blue-200 border-blue-700';
-      default:
-        return 'bg-slate-700 text-slate-200 border-slate-600';
-    }
-  };
-
-  const getTypeColor = (type: string) => {
-    const colors: { [key: string]: string } = {
-      'Lead intake': 'text-blue-300',
-      'Product inquiry': 'text-cyan-300',
-      'Support question': 'text-orange-300',
-      'Booking request': 'text-green-300',
-      'Internal task': 'text-purple-300',
-    };
-    return colors[type] || 'text-slate-300';
-  };
-
-  const formatDate = (date: Date) => {
-    const now = new Date();
-    const diff = now.getTime() - date.getTime();
-    const hours = Math.floor(diff / (1000 * 60 * 60));
-    const days = Math.floor(hours / 24);
-
-    if (hours < 1) return 'Just now';
-    if (hours < 24) return `${hours}h ago`;
-    if (days < 7) return `${days}d ago`;
-    return date.toLocaleDateString();
-  };
+  function changeRowStatus(id: string, next: RequestStatus) {
+    if (status && status !== next) searchRef.current?.focus();
+    onUpdateStatus(id, next);
+  }
 
   return (
-    <div className="bg-slate-800 border border-slate-700 rounded-xl overflow-hidden">
-      <div className="p-6 border-b border-slate-700">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-slate-50">Requests</h2>
-          <div className="flex gap-2">
-            <button
-              onClick={() => setSortBy('created')}
-              className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${
-                sortBy === 'created'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-slate-700 text-slate-300 hover:bg-slate-600'
-              }`}
+    <section aria-label="Requests" className="space-y-4">
+      <DashboardStats requests={requests} active={status} onFilter={setStatus} />
+      <div className="rounded-xl border border-line bg-panel">
+        <div className="space-y-3 border-b border-line p-4">
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <label className="relative min-w-0 flex-1">
+              <Search size={16} aria-hidden="true" className="absolute left-3 top-3.5 text-muted" />
+              <input
+                ref={searchRef}
+                type="search"
+                aria-label="Search requests"
+                value={query}
+                onChange={(event) => setQuery(event.currentTarget.value)}
+                placeholder="Search ID, name or message"
+                className="min-h-11 w-full rounded-lg border border-control bg-canvas pl-9 pr-3 text-sm text-ink"
+              />
+            </label>
+            <select
+              aria-label="Sort requests"
+              value={sort}
+              onChange={(event) => setSort(event.currentTarget.value as InboxSort)}
+              className="min-h-11 rounded-lg border border-control bg-canvas px-3 text-sm text-copy"
             >
-              Newest
-            </button>
-            <button
-              onClick={() => setSortBy('priority')}
-              className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${
-                sortBy === 'priority'
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-slate-700 text-slate-300 hover:bg-slate-600'
-              }`}
-            >
-              Priority
-            </button>
+              <option value="created">Newest first</option>
+              <option value="priority">Highest priority</option>
+            </select>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span role="status" className="text-muted">
+              {visible.length} of {requests.length} {requests.length === 1 ? 'request' : 'requests'}{status && ` · ${status}`}
+            </span>
+            {(status || query) && (
+              <button
+                type="button"
+                onClick={() => { setStatus(null); setQuery(''); }}
+                className="min-h-8 font-medium text-accent hover:underline"
+              >
+                Clear filters
+              </button>
+            )}
           </div>
         </div>
-      </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full">
-          <thead>
-            <tr className="border-b border-slate-700 bg-slate-700/50">
-              <th className="px-5 py-3.5 text-left text-xs font-semibold text-slate-300 uppercase tracking-wider">ID</th>
-              <th className="px-5 py-3.5 text-left text-xs font-semibold text-slate-300 uppercase tracking-wider">User</th>
-              <th className="px-5 py-3.5 text-left text-xs font-semibold text-slate-300 uppercase tracking-wider">Type</th>
-              <th className="px-5 py-3.5 text-left text-xs font-semibold text-slate-300 uppercase tracking-wider">AI Summary</th>
-              <th className="px-5 py-3.5 text-left text-xs font-semibold text-slate-300 uppercase tracking-wider">Priority</th>
-              <th className="px-5 py-3.5 text-left text-xs font-semibold text-slate-300 uppercase tracking-wider">Status</th>
-              <th className="px-5 py-3.5 text-left text-xs font-semibold text-slate-300 uppercase tracking-wider">Created</th>
-              <th className="px-5 py-3.5 text-left text-xs font-semibold text-slate-300 uppercase tracking-wider">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-700">
-            {sortedRequests.map((request) => (
-              <tr key={request.id} className="hover:bg-slate-700/50 transition-colors">
-                <td className="px-5 py-4 font-mono text-slate-300">{request.id}</td>
-                <td className="px-5 py-4 text-slate-300">@{request.telegramUsername}</td>
-                <td className="px-5 py-4">
-                  <span className={getTypeColor(request.type)}>{request.type}</span>
-                </td>
-                <td className="px-5 py-4 text-slate-400 max-w-xs truncate">{request.aiSummary}</td>
-                <td className="px-5 py-4">
-                  <span className={`px-2.5 py-1 rounded border text-xs font-semibold ${getPriorityColor(request.priority)}`}>
-                    {request.priority}
+        {!visible.length && (
+          <p className="p-6 text-center text-sm text-copy">
+            {requests.length ? 'No requests match these filters.' : 'Run a simulation to add your first request.'}
+          </p>
+        )}
+        <ul className="divide-y divide-line">
+          {visible.map((request) => (
+            <li key={request.id} className="flex flex-col gap-3 p-4 hover:bg-subtle md:flex-row md:items-center md:gap-6">
+              <button
+                type="button"
+                onClick={() => onViewRequest(request.id)}
+                className="group min-w-0 flex-1 rounded text-left"
+              >
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="inline-flex items-center gap-1 font-mono text-sm text-accent group-hover:underline">
+                    <span className="sr-only">View details for </span>
+                    {request.id}
+                    <ArrowUpRight size={14} aria-hidden="true" />
                   </span>
-                </td>
-                <td className="px-5 py-4">
-                  <span className={`px-2.5 py-1 rounded border text-xs font-semibold ${getStatusColor(request.status)}`}>
-                    {request.status}
-                  </span>
-                </td>
-                <td className="px-5 py-4 text-slate-400">{formatDate(request.createdAt)}</td>
-                <td className="px-5 py-4">
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={() => onViewRequest(request)}
-                      className="p-1.5 hover:bg-slate-600 rounded transition-colors text-slate-400 hover:text-slate-200"
-                      title="View details"
-                    >
-                      <Eye size={18} />
-                    </button>
-                    {request.status !== 'In progress' && request.status !== 'Resolved' && (
-                      <button
-                        onClick={() => onUpdateStatus(request.id, 'In progress')}
-                        className="p-1.5 hover:bg-slate-600 rounded transition-colors text-slate-400 hover:text-amber-400"
-                        title="Mark in progress"
-                      >
-                        <Play size={18} />
-                      </button>
-                    )}
-                    {request.status !== 'Resolved' && (
-                      <button
-                        onClick={() => onUpdateStatus(request.id, 'Resolved')}
-                        className="p-1.5 hover:bg-slate-600 rounded transition-colors text-slate-400 hover:text-green-400"
-                        title="Mark resolved"
-                      >
-                        <CheckCircle2 size={18} />
-                      </button>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  <span className="text-sm font-semibold text-ink">{request.type}</span>
+                  <span className={`text-xs ${priorityColor[request.priority]}`}>{request.priority} priority</span>
+                </span>
+                <span className="mt-1.5 line-clamp-2 break-words text-sm text-copy">
+                  {request.summary || request.originalMessage}
+                </span>
+                <span className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+                  <span className="break-all">@{request.telegramUsername}</span>
+                  <time dateTime={request.createdAt.toISOString()}>{dateFormat.format(request.createdAt)}</time>
+                  <span>{request.assignedTo}</span>
+                </span>
+              </button>
+              <div className="md:w-48 md:shrink-0">
+                <RequestStatusSelect request={request} onChange={changeRowStatus} />
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
-    </div>
+    </section>
   );
-};
+}

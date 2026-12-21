@@ -1,206 +1,166 @@
-import React, { useState, useEffect } from 'react';
-import { X, Copy, CheckCircle2, Bell } from 'lucide-react';
-import { Request, RequestStatus } from '../../types/index';
+import { useEffect, useRef, useState } from 'react';
+import { Copy, X } from 'lucide-react';
+import { RequestStatusSelect } from '../dashboard/RequestStatusSelect';
+import type { Request, RequestStatus } from '../../types';
 
 interface RequestDetailModalProps {
-  request: Request | null;
+  request: Request;
   onClose: () => void;
-  onStatusChange: (requestId: string, status: RequestStatus) => void;
-  onNotification: (message: string) => void;
+  onStatusChange: (id: string, status: RequestStatus) => void;
+  onUpdateNotes: (id: string, notes: string) => void;
 }
 
-export const RequestDetailModal: React.FC<RequestDetailModalProps> = ({
-  request,
-  onClose,
-  onStatusChange,
-  onNotification,
-}) => {
-  const [notes, setNotes] = useState('');
-  const [copied, setCopied] = useState(false);
+function SuggestedReply({ reply }: { reply: string }) {
+  const [copyState, setCopyState] = useState<'ready' | 'copying' | 'copied' | 'manual'>('ready');
 
-  useEffect(() => {
-    if (request) {
-      setNotes(request.internalNotes);
+  async function copyReply() {
+    setCopyState('copying');
+    try {
+      await navigator.clipboard.writeText(reply);
+      setCopyState('copied');
+    } catch {
+      setCopyState('manual');
     }
-  }, [request]);
-
-  if (!request) return null;
-
-  const handleCopy = () => {
-    navigator.clipboard.writeText(request.suggestedReply);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleStatusChange = (status: RequestStatus) => {
-    onStatusChange(request.id, status);
-    onNotification(`Status updated to "${status}"`);
-  };
-
-  const handleNotification = () => {
-    onNotification('Admin notification sent to Telegram chat');
-  };
-
-  const getStatusColor = (status: RequestStatus) => {
-    switch (status) {
-      case 'New':
-        return 'bg-blue-900 text-blue-200 border-blue-700';
-      case 'In progress':
-        return 'bg-amber-900 text-amber-200 border-amber-700';
-      case 'Waiting for customer':
-        return 'bg-purple-900 text-purple-200 border-purple-700';
-      case 'Resolved':
-        return 'bg-green-900 text-green-200 border-green-700';
-      default:
-        return 'bg-slate-700 text-slate-200 border-slate-600';
-    }
-  };
-
-  const getPriorityColor = (priority: string) => {
-    switch (priority) {
-      case 'High':
-        return 'text-red-400 bg-red-900/30';
-      case 'Medium':
-        return 'text-amber-400 bg-amber-900/30';
-      case 'Low':
-        return 'text-blue-400 bg-blue-900/30';
-      default:
-        return 'text-slate-400 bg-slate-900/30';
-    }
-  };
+  }
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-40">
-      <div className="bg-slate-800 border border-slate-700 rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-        <div className="sticky top-0 bg-slate-800 border-b border-slate-700 px-6 py-4 flex items-center justify-between">
-          <h2 className="text-xl font-bold text-slate-50">Request Details</h2>
-          <button
-            onClick={onClose}
-            className="text-slate-400 hover:text-slate-200 transition-colors"
-          >
-            <X size={24} />
-          </button>
-        </div>
+    <section className="rounded-xl border border-line bg-tint p-4">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-semibold text-ink">Suggested reply</h3>
+        <button
+          type="button"
+          onClick={copyReply}
+          disabled={copyState === 'copying'}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 font-medium text-accent hover:underline"
+        >
+          <Copy size={15} aria-hidden="true" /> Copy reply
+        </button>
+      </div>
+      {copyState === 'manual' ? (
+        <textarea
+          autoFocus
+          aria-label="Suggested reply for manual copy"
+          onFocus={(event) => event.currentTarget.select()}
+          readOnly
+          rows={4}
+          value={reply}
+          className="w-full rounded-lg border border-control bg-canvas p-3"
+        />
+      ) : (
+        <p className="whitespace-pre-wrap">{reply}</p>
+      )}
+      <span role="status" className="block text-accent">
+        {copyState === 'manual' && 'Clipboard unavailable. Select the reply and copy it manually.'}
+        {copyState === 'copied' && 'Reply copied.'}
+      </span>
+    </section>
+  );
+}
 
-        <div className="p-6 space-y-6">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-xs font-semibold text-slate-400 uppercase mb-2">Request ID</p>
-              <p className="text-sm font-mono text-slate-50">{request.id}</p>
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-slate-400 uppercase mb-2">Telegram User</p>
-              <p className="text-sm text-slate-50">@{request.telegramUsername}</p>
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-slate-400 uppercase mb-2">Request Type</p>
-              <p className="text-sm text-slate-50">{request.type}</p>
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-slate-400 uppercase mb-2">Priority</p>
-              <span className={`inline-block px-2 py-1 text-xs font-semibold rounded ${getPriorityColor(request.priority)}`}>
-                {request.priority}
+export function RequestDetailModal({
+  request, onClose, onStatusChange, onUpdateNotes,
+}: RequestDetailModalProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [notes, setNotes] = useState(request.internalNotes);
+  const [statusChanged, setStatusChanged] = useState(false);
+  const dirty = notes !== request.internalNotes;
+  const showSummary = request.summary && request.summary !== request.originalMessage.replace(/\s+/g, ' ');
+
+  useEffect(() => {
+    const dialog = dialogRef.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+
+  function saveNotes() {
+    if (dirty) onUpdateNotes(request.id, notes);
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="request-title"
+      onClose={(event) => {
+        // React StrictMode can close and reopen the same dialog before the close event arrives.
+        if (event.currentTarget.open) return;
+        saveNotes();
+        onClose();
+      }}
+      className="m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-2xl overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel p-0 text-sm leading-relaxed text-copy shadow-2xl backdrop:bg-black/55"
+    >
+      <div className="sticky top-0 flex items-center justify-between gap-3 border-b border-line bg-panel px-4 py-2 sm:px-6">
+        <h2 id="request-title" className="text-lg font-semibold text-ink">
+          <span className="font-mono text-accent">{request.id}</span> · {request.type}
+        </h2>
+        <button
+          type="button"
+          aria-label="Close request"
+          onClick={() => dialogRef.current?.close()}
+          className="rounded-lg p-3 text-copy hover:bg-subtle"
+        >
+          <X size={20} aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className="space-y-5 p-4 [overflow-wrap:anywhere] sm:p-6">
+        <div className="grid items-center gap-3 sm:grid-cols-2">
+          <div>
+            <p className="font-medium text-ink">@{request.telegramUsername}</p>
+            <time className="text-xs text-muted" dateTime={request.createdAt.toISOString()}>
+              {request.createdAt.toLocaleString()}
+            </time>
+            <p className="mt-1">{request.priority} priority · {request.assignedTo}</p>
+          </div>
+          <div>
+            <div className="mb-1 flex items-center justify-between gap-2 font-medium">
+              <span className="text-ink">Status</span>
+              <span role="status" className="text-xs text-accent">
+                {statusChanged && <>Saved<span className="sr-only"> as {request.status}</span></>}
               </span>
             </div>
+            <RequestStatusSelect request={request} onChange={(id, next) => {
+              onStatusChange(id, next);
+              setStatusChanged(true);
+            }} />
           </div>
+        </div>
 
-          <div>
-            <p className="text-xs font-semibold text-slate-400 uppercase mb-2">Original Message</p>
-            <div className="bg-slate-900 border border-slate-700 rounded-lg p-4">
-              <p className="text-sm text-slate-200 leading-relaxed">{request.originalMessage}</p>
-            </div>
-          </div>
+        <section>
+          <h3 className="mb-1 font-semibold text-ink">Original message</h3>
+          <p className="whitespace-pre-wrap">{request.originalMessage}</p>
+        </section>
+        <section>
+          <h3 className="mb-1 font-semibold text-ink">Classification</h3>
+          <p>{request.classification}</p>
+          {showSummary && <p className="mt-1 text-muted">{request.summary}</p>}
+        </section>
+        {request.suggestedReply && <SuggestedReply reply={request.suggestedReply} />}
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-xs font-semibold text-slate-400 uppercase mb-2">AI Classification</p>
-              <div className="bg-slate-900 border border-slate-700 rounded-lg p-3">
-                <p className="text-sm text-slate-200">{request.aiClassification}</p>
-              </div>
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-slate-400 uppercase mb-2">Assigned To</p>
-              <p className="text-sm text-slate-50">{request.assignedTo}</p>
-            </div>
-          </div>
-
-          <div>
-            <p className="text-xs font-semibold text-slate-400 uppercase mb-2">AI Summary</p>
-            <div className="bg-slate-900 border border-slate-700 rounded-lg p-4">
-              <p className="text-sm text-slate-200 leading-relaxed">{request.aiSummary}</p>
-            </div>
-          </div>
-
-          <div>
-            <p className="text-xs font-semibold text-slate-400 uppercase mb-2">Suggested Reply</p>
-            <div className="bg-slate-900 border border-slate-700 rounded-lg p-4 relative">
-              <p className="text-sm text-slate-200 leading-relaxed pr-12">{request.suggestedReply}</p>
-              <button
-                onClick={handleCopy}
-                className="absolute top-4 right-4 p-2 hover:bg-slate-800 rounded transition-colors text-slate-400 hover:text-slate-200"
-                title="Copy suggested reply"
-              >
-                {copied ? <CheckCircle2 size={18} className="text-green-400" /> : <Copy size={18} />}
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <p className="text-xs font-semibold text-slate-400 uppercase mb-2">Internal Notes</p>
-            <textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Add internal notes about this request..."
-              className="w-full bg-slate-900 border border-slate-700 rounded-lg p-4 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-slate-600 focus:ring-1 focus:ring-blue-500 resize-none"
-              rows={4}
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-xs font-semibold text-slate-400 uppercase mb-2">Status</p>
-              <select
-                value={request.status}
-                onChange={(e) => handleStatusChange(e.target.value as RequestStatus)}
-                className={`w-full px-3 py-2 rounded-lg border text-sm font-medium transition-colors ${getStatusColor(request.status)} bg-slate-700 focus:outline-none`}
-              >
-                <option value="New">New</option>
-                <option value="In progress">In progress</option>
-                <option value="Waiting for customer">Waiting for customer</option>
-                <option value="Resolved">Resolved</option>
-              </select>
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-slate-400 uppercase mb-2">Created</p>
-              <p className="text-sm text-slate-50 py-2">{request.createdAt.toLocaleString()}</p>
-            </div>
-          </div>
-
-          <div className="flex gap-3">
+        <div>
+          <label htmlFor="request-notes" className="font-semibold text-ink">Internal notes</label>
+          <textarea
+            id="request-notes"
+            value={notes}
+            onChange={(event) => setNotes(event.currentTarget.value)}
+            rows={3}
+            placeholder="Add context for the next person"
+            className="mt-2 w-full resize-y rounded-xl border border-control bg-canvas p-3 text-ink"
+          />
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <span role="status" className="text-xs text-muted">
+              {dirty ? 'Notes also save when you close this request.' : 'Notes stay in this tab until reload.'}
+            </span>
             <button
-              onClick={handleNotification}
-              className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-lg transition-colors flex items-center justify-center gap-2"
+              type="button"
+              disabled={!dirty}
+              onClick={saveNotes}
+              className="primary"
             >
-              <Bell size={18} />
-              Send Admin Notification
-            </button>
-            <button
-              onClick={() => handleStatusChange('Resolved')}
-              className="flex-1 bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg transition-colors flex items-center justify-center gap-2"
-            >
-              <CheckCircle2 size={18} />
-              Mark as Resolved
+              Save notes
             </button>
           </div>
-
-          <button
-            onClick={onClose}
-            className="w-full bg-slate-700 hover:bg-slate-600 text-slate-50 font-medium py-2 px-4 rounded-lg transition-colors"
-          >
-            Close
-          </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
-};
+}
