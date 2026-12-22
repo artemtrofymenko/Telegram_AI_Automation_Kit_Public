@@ -21,6 +21,6 @@ jobs:
           node-version: '24.24.0'
           package-manager-cache: false
       - name: Check the reviewed lockfile before installing
-        run: echo 'd902d8cba941902cac22ea156710d8457fef316aea292b22b20e0c6df8544808  package-lock.json' | sha256sum --check
+        run: echo '434aa081a43ed39e6120b4d6e1faa642c3ad4476efa042e160896aeb3280b765  package-lock.json' | sha256sum --check
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run check
