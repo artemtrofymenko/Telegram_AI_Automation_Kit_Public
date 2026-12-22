@@ -8,7 +8,7 @@ With the default rules, the phrase **charged twice** routes this message to **Bi
 
 [Open the hosted demo](https://telegram-ai-automation-bot-kit.netlify.app/) · [Run locally](#run-locally) · [Contribute](CONTRIBUTING.md)
 
-The hosted site may still show an earlier release. The walkthrough below starts on **Overview** with a **Billing** example.
+The walkthrough below starts on **Overview** with a **Billing** example.
 
 ## Try one request
 
